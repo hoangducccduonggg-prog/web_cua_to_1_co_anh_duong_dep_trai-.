@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn Thi Tốt Nghiệp THPT - Môn Lịch Sử 12</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Hiệu ứng nền hạt / gradient cho màn hình khóa */
+        .lock-bg {
+            background: linear-gradient(-45deg, #0f172a, #1e1b4b, #312e81, #1e3a8a);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Hiệu ứng rung khi sai */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* Hiệu ứng nảy/sáng khi đúng */
+        @keyframes popGlow {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.03); box-shadow: 0 0 20px rgba(34, 197, 94, 0.5); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop-glow {
+            animation: popGlow 0.4s ease;
+        }
+
+        /* Hiệu ứng lật thẻ 3D (Flashcard) */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        /* Canvas pháo hoa giấy */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* Tùy chỉnh thanh cuộn */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* Hiệu ứng chuyển tab mượt mà */
+        .fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Vòng quay */
+        #wheel-canvas {
+            transition: transform 4.5s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+    <!-- Canvas cho hiệu ứng Pháo hoa giấy (Confetti) -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- ==========================================
+         1. MÀN HÌNH KHÓA (ACCESS GATE)
+    =========================================== -->
+    <div id="access-gate" class="fixed inset-0 z-50 lock-bg flex items-center justify-center p-4 transition-opacity duration-700">
+        <!-- Nền hạt chuyển động -->
+        <canvas id="particles-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+        <div id="lock-card" class="relative z-10 w-full max-w-md bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-8 shadow-2xl text-white">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-400 to-orange-500 shadow-lg shadow-amber-500/30 mb-4">
+                    <i class="fa-solid fa-landmark text-2xl text-white"></i>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Lịch Sử 12 THPT</h1>
+                <p class="text-indigo-200 text-sm mt-2">Hệ thống ôn thi Tốt nghiệp &amp; Trò chơi tương tác</p>
+            </div>
+
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label for="password-input" class="block text-xs font-semibold uppercase tracking-wider text-indigo-200 mb-2">
+                        <i class="fa-solid fa-lock mr-1"></i> Nhập mật khẩu truy cập
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="password-input" autocomplete="off"
+                            placeholder="Nhập mật khẩu..."
+                            class="w-full px-4 py-3.5 pr-12 rounded-xl bg-white/15 border border-white/25 text-white placeholder-indigo-200/70 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition">
+                        <button type="button" id="toggle-password" class="absolute right-3 top-1/2 -translate-y-1/2 text-indigo-200 hover:text-white p-1">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                    <p id="login-error" class="hidden text-rose-300 text-xs font-medium mt-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span>Mật khẩu không chính xác! Vui lòng thử lại.</span>
+                    </p>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 via-orange-500 to-pink-500 hover:from-amber-300 hover:to-pink-400 text-slate-900 font-bold text-base shadow-lg shadow-orange-500/30 transition transform active:scale-95 flex items-center justify-center gap-2">
+                    <span>Mở Khóa Ứng Dụng</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-white/15 text-center text-xs text-indigo-200/80">
+                <i class="fa-solid fa-shield-halved mr-1"></i> Bảo mật dành riêng cho học sinh ôn thi THPT Quốc gia
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         ỨNG DỤNG CHÍNH (MAIN APP)
+    =========================================== -->
+    <div id="main-app" class="hidden min-h-screen flex flex-col">
+        <!-- Header Navigation -->
+        <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md">
+                        <i class="fa-solid fa-book-open-reader text-lg"></i>
+                    </div>
+                    <div class="hidden sm:block">
+                        <h1 class="font-extrabold text-slate-900 text-base leading-tight">Ôn Thi THPT Lịch Sử 12</h1>
+                        <p class="text-xs text-slate-500 font-medium">Cấu trúc chuẩn Bộ GD&amp;ĐT 2025</p>
+                    </div>
+                </div>
+
+                <!-- 2 Khu vực riêng biệt (Tabs) -->
+                <nav class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+                    <button id="tab-exam" onclick="switchTab('exam')"
+                        class="px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 bg-white text-blue-700 shadow-sm">
+                        <i class="fa-solid fa-file-signature"></i>
+                        <span>Làm Đề THPT</span>
+                    </button>
+                    <button id="tab-game" onclick="switchTab('game')"
+                        class="px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 text-slate-600 hover:text-indigo-700">
+                        <i class="fa-solid fa-gamepad"></i>
+                        <span>Trò Chơi Ôn Tập</span>
+                        <span class="hidden md:inline-block px-1.5 py-0.5 text-[10px] rounded-full bg-amber-100 text-amber-700 font-extrabold">HOT</span>
+                    </button>
+                </nav>
+
+                <!-- XP & Khóa lại -->
+                <div class="flex items-center gap-3">
+                    <div class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 font-bold text-xs">
+                        <i class="fa-solid fa-star text-amber-500"></i>
+                        <span id="header-xp">0</span> XP
+                    </div>
+                    <button onclick="lockApp()" title="Khóa ứng dụng" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                        <i class="fa-solid fa-lock"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ==========================================
+             KHU VỰC 1: LÀM ĐỀ THI THPT (NGHIÊM TÚC)
+        =========================================== -->
+        <main id="section-exam" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 fade-in">
+            <!-- Thanh điều khiển đề thi -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center gap-2 bg-blue-50 text-blue-800 px-3 py-1.5 rounded-lg font-bold text-sm border border-blue-100">
+                        <i class="fa-solid fa-barcode"></i>
+                        <span>Mã đề: <span id="exam-code-label">01</span></span>
+                    </div>
+                    <select id="exam-code-select" onchange="generateExam(this.value)" class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                        <option value="01">Chọn Đề 01 (Trộn chuẩn)</option>
+                        <option value="02">Chọn Đề 02 (Trộn chuẩn)</option>
+                        <option value="03">Chọn Đề 03 (Trộn chuẩn)</option>
+                        <option value="random">Trộn ngẫu nhiên tự do</option>
+                    </select>
+                    <button onclick="generateExam('random')" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-blue-700 text-white text-sm font-semibold transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-shuffle"></i>
+                        <span>Tạo đề ngẫu nhiên mới</span>
+                    </button>
+                </div>
+
+                <!-- Đồng hồ & Nộp bài -->
+                <div class="flex flex-wrap items-center gap-3">
+                    <div id="timer-box" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 border border-slate-200 font-mono text-lg font-extrabold text-slate-800">
+                        <i class="fa-regular fa-clock text-blue-600"></i>
+                        <span id="timer-display">50:00</span>
+                    </div>
+                    <button id="btn-pause-timer" onclick="toggleTimer()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition" title="Tạm dừng / Tiếp tục">
+                        <i class="fa-solid fa-pause"></i>
+                    </button>
+                    <button id="btn-submit-exam" onclick="confirmSubmitExam()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 transition flex items-center gap-2">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>Nộp Bài</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bảng Tổng Kết Điểm (Hiện sau khi nộp bài) -->
+            <div id="exam-result-card" class="hidden mb-6 bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-white/10 fade-in">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div>
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-amber-300 text-xs font-bold uppercase tracking-wider mb-3">
+                            <i class="fa-solid fa-award"></i> Kết Quả Chấm Thi THPT
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold mb-2" id="result-title">Hoàn thành bài thi!</h2>
+                        <p class="text-indigo-200 text-sm" id="result-subtitle">Thời gian làm bài: <span id="res-time" class="font-bold text-white">--:--</span></p>
+                    </div>
+
+                    <div class="flex items-center gap-6">
+                        <div class="text-center bg-white/10 backdrop-blur rounded-2xl px-6 py-4 border border-white/15">
+                            <div class="text-xs uppercase font-semibold text-indigo-200 mb-1">Tổng Điểm</div>
+                            <div class="text-4xl sm:text-5xl font-black text-amber-400" id="res-total-score">0.00</div>
+                            <div class="text-xs text-indigo-200 mt-1">/ 10.0 điểm</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-white/15">
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-xs text-indigo-200">Điểm Phần I (6.0đ)</div>
+                        <div class="text-xl font-extrabold text-white mt-0.5"><span id="res-p1-score">0.00</span>đ</div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-xs text-indigo-200">Điểm Phần II (4.0đ)</div>
+                        <div class="text-xl font-extrabold text-white mt-0.5"><span id="res-p2-score">0.00</span>đ</div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-xs text-emerald-300">Đúng (P1 / Ý P2)</div>
+                        <div class="text-xl font-extrabold text-emerald-400 mt-0.5" id="res-correct-count">0 / 0</div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-xs text-rose-300">Sai / Bỏ trống</div>
+                        <div class="text-xl font-extrabold text-rose-400 mt-0.5" id="res-wrong-count">0 / 0</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 mt-6">
+                    <div class="flex items-center gap-2">
+                        <button id="btn-filter-all" onclick="filterReview('all')" class="px-4 py-2 rounded-xl bg-white text-slate-900 font-bold text-sm shadow transition">
+                            Xem tất cả câu
+                        </button>
+                        <button id="btn-filter-wrong" onclick="filterReview('wrong')" class="px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/40 text-rose-100 border border-rose-400/30 font-bold text-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-filter"></i> Chỉ xem câu làm sai
+                        </button>
+                    </div>
+                    <button onclick="generateExam('random')" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-rotate-right"></i> Làm đề khác
+                    </button>
+                </div>
+            </div>
+
+            <!-- Nội dung Đề thi + Bảng Tiến Độ -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Cột câu hỏi chính -->
+                <div class="lg:col-span-9 space-y-6">
+                    <!-- PHẦN I -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="bg-slate-50 px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                            <div>
+                                <h2 class="text-lg font-extrabold text-slate-900">PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Thí sinh trả lời từ câu 1 đến câu 24. Mỗi câu hỏi thí sinh chỉ chọn một phương án. (0,25 điểm / câu = 6,0 điểm)</p>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-extrabold">24 Câu</span>
+                        </div>
+                        <div id="part1-container" class="divide-y divide-slate-100 p-2 sm:p-4 space-y-4">
+                            <!-- Render JS -->
+                        </div>
+                    </div>
+
+                    <!-- PHẦN II -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="bg-slate-50 px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                            <div>
+                                <h2 class="text-lg font-extrabold text-slate-900">PHẦN II. Câu trắc nghiệm đúng sai</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Thí sinh trả lời từ câu 1 đến câu 4. Trong mỗi ý a), b), c), d) ở mỗi câu, chọn Đúng hoặc Sai. (1 ý = 0,1đ; 2 ý = 0,25đ; 3 ý = 0,5đ; 4 ý = 1,0đ)</p>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold">4 Chùm</span>
+                        </div>
+                        <div id="part2-container" class="divide-y divide-slate-200 p-2 sm:p-4 space-y-6">
+                            <!-- Render JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bảng Tiến Độ Câu Hỏi (Quick Navigator) -->
+                <aside class="lg:col-span-3 lg:sticky lg:top-24 bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+                    <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+                        <h3 class="font-bold text-slate-900 text-sm"><i class="fa-solid fa-table-cells mr-1.5 text-blue-600"></i>Bảng tiến độ</h3>
+                        <span class="text-xs font-semibold text-slate-500"><span id="nav-answered-count">0</span>/28</span>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="text-[11px] font-bold uppercase text-slate-400 mb-2">Phần I (1 - 24)</div>
+                        <div id="nav-p1-grid" class="grid grid-cols-6 gap-1.5">
+                            <!-- Render JS -->
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="text-[11px] font-bold uppercase text-slate-400 mb-2">Phần II (Đúng/Sai)</div>
+                        <div id="nav-p2-grid" class="grid grid-cols-4 gap-1.5">
+                            <!-- Render JS -->
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-1.5">
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-slate-100 border border-slate-300 inline-block"></span> Chưa làm</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-blue-600 inline-block"></span> Đã chọn</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> Đúng (sau nộp)</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-rose-500 inline-block"></span> Sai (sau nộp)</div>
+                    </div>
+                </aside>
+            </div>
+        </main>
+
+        <!-- ==========================================
+             KHU VỰC 2: TRÒ CHƠI ÔN TẬP (VUI NHỘN)
+        =========================================== -->
+        <main id="section-game" class="hidden flex-1 bg-gradient-to-br from-indigo-950 via-purple-950 to-slate-900 text-white py-8 px-4 sm:px-6 lg:px-8 fade-in">
+            <div class="max-w-6xl mx-auto">
+                <!-- Header Game Zone -->
+                <div class="text-center mb-8">
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 text-amber-300 text-xs font-extrabold uppercase tracking-wider mb-3">
+                        <i class="fa-solid fa-sparkles"></i> Khu Vực Giải Trí &amp; Ôn Tập Siêu Tốc
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-black tracking-tight bg-gradient-to-r from-amber-300 via-pink-400 to-cyan-300 bg-clip-text text-transparent">
+                        Đấu Trường Lịch Sử 12
+                    </h2>
+                    <div class="flex flex-wrap items-center justify-center gap-3 mt-5">
+                        <div class="flex items-center gap-2 px-4 py-2 rounded-2xl bg-white/10 border border-white/15">
+                            <i class="fa-solid fa-star text-amber-400 text-lg"></i>
+                            <span class="text-sm text-indigo-200">XP:</span>
+                            <span id="game-xp" class="font-black text-xl text-amber-300">0</span>
+                        </div>
+                        <div class="flex items-center gap-2 px-4 py-2 rounded-2xl bg-white/10 border border-white/15">
+                            <i class="fa-solid fa-fire text-orange-400 text-lg"></i>
+                            <span class="text-sm text-indigo-200">Combo:</span>
+                            <span id="game-combo" class="font-black text-xl text-orange-400">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chọn Mini-Game -->
+                <div class="flex flex-wrap justify-center gap-3 mb-8">
+                    <button onclick="switchGame('wheel')" id="btn-game-wheel" class="px-5 py-3 rounded-2xl font-bold text-sm transition flex items-center gap-2 bg-gradient-to-r from-amber-400 to-orange-500 text-slate-900 shadow-lg shadow-orange-500/30">
+                        <i class="fa-solid fa-dharmachakra"></i> 1. Vòng Quay Câu Hỏi
+                    </button>
+                    <button onclick="switchGame('blitz')" id="btn-game-blitz" class="px-5 py-3 rounded-2xl font-bold text-sm transition flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/15">
+                        <i class="fa-solid fa-bolt"></i> 2. Thử Thách Tốc Độ (60s)
+                    </button>
+                    <button onclick="switchGame('flashcard')" id="btn-game-flashcard" class="px-5 py-3 rounded-2xl font-bold text-sm transition flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/15">
+                        <i class="fa-solid fa-clone"></i> 3. Lật Thẻ Nhớ 3D
+                    </button>
+                </div>
+
+                <!-- GAME 1: VÒNG QUAY CÂU HỎI -->
+                <div id="game-panel-wheel" class="bg-white/10 backdrop-blur-xl border border-white/15 rounded-3xl p-6 sm:p-10 flex flex-col lg:flex-row items-center justify-center gap-10">
+                    <div class="relative flex flex-col items-center">
+                        <!-- Kim chỉ -->
+                        <div class="w-0 h-0 border-l-[16px] border-l-transparent border-r-[16px] border-r-transparent border-t-[28px] border-t-amber-400 drop-shadow-lg z-20 -mb-3"></div>
+                        <div class="relative p-2 rounded-full bg-gradient-to-tr from-amber-400 via-pink-500 to-cyan-400 shadow-2xl shadow-purple-500/40">
+                            <canvas id="wheel-canvas" width="320" height="320" class="rounded-full bg-slate-900 block"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="text-center lg:text-left max-w-md space-y-4">
+                        <h3 class="text-2xl font-extrabold text-amber-300">Vòng Quay May Mắn</h3>
+                        <p class="text-indigo-200 text-sm leading-relaxed">
+                            Quay vòng quay để chọn ngẫu nhiên một chủ đề Lịch sử 12! Trả lời đúng câu hỏi bật lên để nhận <strong class="text-amber-300">+20 XP</strong> và hiệu ứng pháo hoa rực rỡ.
+                        </p>
+                        <div id="wheel-result-topic" class="hidden px-4 py-2 rounded-xl bg-white/15 border border-white/20 text-cyan-300 font-bold text-sm">
+                            Chủ đề: <span></span>
+                        </div>
+                        <button id="btn-spin" onclick="spinWheel()" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500 hover:from-cyan-300 hover:to-purple-400 text-white font-black text-lg shadow-xl shadow-cyan-500/30 transition transform active:scale-95 flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-play"></i> QUAY NGAY!
+                        </button>
+                    </div>
+                </div>
+
+                <!-- GAME 2: THỬ THÁCH TỐC ĐỘ 60S -->
+                <div id="game-panel-blitz" class="hidden bg-white/10 backdrop-blur-xl border border-white/15 rounded-3xl p-6 sm:p-10 max-w-3xl mx-auto">
+                    <div id="blitz-start-screen" class="text-center py-8 space-y-5">
+                        <div class="inline-flex w-20 h-20 rounded-3xl bg-gradient-to-br from-rose-500 to-orange-500 items-center justify-center text-4xl shadow-xl shadow-rose-500/30">
+                            <i class="fa-solid fa-bolt"></i>
+                        </div>
+                        <h3 class="text-3xl font-black">Thử Thách Tốc Độ 60 Giây</h3>
+                        <p class="text-indigo-200 max-w-md mx-auto text-sm">Trả lời liên tục càng nhiều câu hỏi càng tốt trong 60 giây. Đúng liên tiếp sẽ nhân hệ số điểm (x2, x3, x4)!</p>
+                        <button onclick="startBlitz()" class="px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-500 hover:from-emerald-300 hover:to-cyan-400 text-slate-900 font-black text-lg shadow-lg transition transform active:scale-95">
+                            Bắt Đầu Ngay!
+                        </button>
+                    </div>
+
+                    <div id="blitz-play-screen" class="hidden space-y-6">
+                        <div class="flex items-center justify-between bg-white/10 rounded-2xl px-5 py-3 border border-white/15">
+                            <div class="flex items-center gap-2 font-mono text-2xl font-black text-amber-300">
+                                <i class="fa-solid fa-stopwatch"></i> <span id="blitz-time">60</span>s
+                            </div>
+                            <div class="px-3 py-1 rounded-full bg-orange-500/20 border border-orange-400/40 text-orange-300 font-black text-sm" id="blitz-multiplier">
+                                x1 Điểm
+                            </div>
+                            <div class="font-bold text-emerald-300 text-lg">
+                                Điểm: <span id="blitz-score">0</span>
+                            </div>
+                        </div>
+
+                        <div id="blitz-question-box" class="bg-white/10 rounded-2xl p-6 border border-white/15">
+                            <div class="text-xs font-bold uppercase text-cyan-300 mb-2" id="blitz-topic">Chủ đề</div>
+                            <h4 class="text-lg sm:text-xl font-bold leading-snug mb-5" id="blitz-question-text">Câu hỏi...</h4>
+                            <div id="blitz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <!-- Render JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="blitz-end-screen" class="hidden text-center py-8 space-y-4">
+                        <div class="text-5xl">🏆</div>
+                        <h3 class="text-3xl font-black text-amber-300">Hết Giờ!</h3>
+                        <p class="text-lg text-indigo-100">Bạn đạt được <strong id="blitz-final-score" class="text-emerald-400 text-2xl">0</strong> điểm (<span id="blitz-final-correct">0</span> câu đúng)</p>
+                        <button onclick="startBlitz()" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-900 font-black shadow-lg transition">
+                            Chơi Lại
+                        </button>
+                    </div>
+                </div>
+
+                <!-- GAME 3: FLASHCARD 3D -->
+                <div id="game-panel-flashcard" class="hidden max-w-2xl mx-auto">
+                    <div class="text-center mb-4 flex items-center justify-between text-sm text-indigo-200">
+                        <span>Thẻ <strong id="fc-index" class="text-white">1</strong> / <span id="fc-total">40</span></span>
+                        <span>Bấm vào thẻ để lật xem đáp án</span>
+                    </div>
+
+                    <div class="perspective-1000 w-full h-72 sm:h-80 cursor-pointer" onclick="flipFlashcard()">
+                        <div id="flashcard-inner" class="relative w-full h-full transform-style-3d">
+                            <!-- Mặt trước -->
+                            <div class="absolute inset-0 backface-hidden bg-gradient-to-br from-blue-600 to-indigo-700 border border-white/20 rounded-3xl p-8 flex flex-col justify-between shadow-2xl">
+                                <div class="flex items-center justify-between">
+                                    <span class="px-3 py-1 rounded-full bg-white/15 text-xs font-bold text-cyan-200" id="fc-topic">Chủ đề</span>
+                                    <i class="fa-solid fa-rotate text-white/60"></i>
+                                </div>
+                                <p class="text-lg sm:text-xl font-bold text-center leading-relaxed" id="fc-front-text">Câu hỏi...</p>
+                                <div class="text-center text-xs text-indigo-200/80"><i class="fa-regular fa-hand-pointer mr-1"></i> Chạm để lật đáp án</div>
+                            </div>
+                            <!-- Mặt sau -->
+                            <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-emerald-500 to-teal-700 border border-white/20 rounded-3xl p-8 flex flex-col justify-center items-center text-center shadow-2xl">
+                                <div class="text-xs uppercase font-extrabold tracking-widest text-emerald-100 mb-3"><i class="fa-solid fa-check-circle mr-1"></i> Đáp Án Chính Xác</div>
+                                <div class="text-2xl font-black text-amber-300 mb-3" id="fc-back-letter">A</div>
+                                <p class="text-base sm:text-lg font-bold text-white leading-relaxed" id="fc-back-text">Nội dung đáp án...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-center gap-4 mt-6">
+                        <button onclick="prevFlashcard()" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-arrow-left"></i> Thẻ trước
+                        </button>
+                        <button onclick="shuffleFlashcards()" class="p-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold transition" title="Trộn ngẫu nhiên">
+                            <i class="fa-solid fa-shuffle"></i>
+                        </button>
+                        <button onclick="nextFlashcard()" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-sm transition flex items-center gap-2">
+                            Thẻ tiếp <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL POPUP CÂU HỎI CHO VÒNG QUAY -->
+    <div id="wheel-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="wheel-modal-card" class="w-full max-w-lg bg-slate-900 border border-white/20 rounded-3xl p-6 text-white shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <span id="wm-topic" class="px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-extrabold">Chủ đề</span>
+                <button onclick="closeWheelModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <h4 id="wm-question" class="text-lg font-bold leading-snug mb-5">Câu hỏi...</h4>
+            <div id="wm-options" class="space-y-2.5"></div>
+            <div id="wm-feedback" class="hidden mt-4 p-3 rounded-xl text-sm font-bold text-center"></div>
+        </div>
+    </div>
+
+    <!-- MODAL XÁC NHẬN NỘP BÀI -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl text-center">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center text-2xl mb-4">
+                <i class="fa-solid fa-paper-plane"></i>
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-900 mb-2">Xác nhận nộp bài?</h3>
+            <p class="text-sm text-slate-600 mb-6" id="confirm-modal-text">Bạn đã hoàn thành 0/28 câu. Sau khi nộp hệ thống sẽ chấm điểm ngay lập tức.</p>
+            <div class="flex items-center gap-3">
+                <button onclick="closeConfirmModal()" class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                    Làm tiếp
+                </button>
+                <button onclick="submitExam()" class="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md transition">
+                    Nộp bài ngay
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         JAVASCRIPT DATA & LOGIC
+    =========================================== -->
+    <script>
+        /* =========================================
+           1. DỮ LIỆU NGÂN HÀNG CÂU HỎI LỊCH SỬ 12
+        ========================================== */
+        const BANK_PART1 = [
+            { id: 1, topic: "CM tháng Tám 1945", q: "Trong Tổng khởi nghĩa tháng Tám năm 1945, thắng lợi ở Hà Nội, Huế, Sài Gòn có ý nghĩa là:", opts: ["đánh dấu Tổng khởi nghĩa giành chính quyền trên cả nước", "ảnh hưởng lớn và quyết định đến các địa phương trong cả nước", "là các cuộc khởi nghĩa điển hình trong Cách mạng tháng Tám", "đánh dấu Cách mạng tháng Tám đã thắng lợi hoàn toàn."], ans: 1 },
+            { id: 2, topic: "CM tháng Tám 1945", q: "Trung ương Đảng và Tổng bộ Việt Minh thành lập Ủy ban Khởi nghĩa toàn quốc khi:", opts: ["Chính phủ thân Nhật Trần Trọng Kim bị khủng hoảng sâu sắc", "Đảng ta nhận được những thông tin về phát xít Nhật sắp đầu hàng", "nước Nhật bản thông qua quyết định đầu hàng quân Đồng minh", "phát xít Nhật chính thức đầu hàng quân Đồng minh vô điều kiện."], ans: 1 },
+            { id: 3, topic: "CM tháng Tám 1945", q: "Thời cơ \"ngàn năm có một\" của Tổng khởi nghĩa tháng Tám 1945 được Đảng Cộng sản Đông Dương xác định từ sau ngày:", opts: ["phát xít Nhật đầu hàng Đồng minh", "Mĩ can thiệp vào chiến tranh Đông Dương", "quân Đồng minh vào Đông Dương", "kháng chiến toàn quốc chống Pháp bùng nổ."], ans: 0 },
+            { id: 4, topic: "CM tháng Tám 1945", q: "Ở Việt Nam, lực lượng nào giữ vai trò quyết định thắng lợi trong Tổng khởi nghĩa tháng Tám năm 1945?", opts: ["Chính trị", "Vũ trang", "Du kích", "Phản động."], ans: 0 },
+            { id: 5, topic: "CM tháng Tám 1945", q: "Phương pháp đấu tranh cơ bản của Cách mạng tháng Tám năm 1945 ở Việt Nam là:", opts: ["vũ trang", "nghị trường", "chính trị", "ngoại giao."], ans: 2 },
+            { id: 6, topic: "CM tháng Tám 1945", q: "Một trong những bài học kinh nghiệm của cuộc Cách mạng tháng Tám năm 1945 ở Việt Nam?", opts: ["Sự giúp đỡ của các nước", "Đấu tranh công khai, hợp pháp", "Đấu tranh tuyên truyền, báo chí", "Sự lãnh đạo của Đảng."], ans: 3 },
+            { id: 7, topic: "CM tháng Tám 1945", q: "Trong Cách mạng tháng Tám năm 1945, ngày 18-8-1945, nhân dân bốn tỉnh nào sau đây giành được chính quyền ở tỉnh lị sớm nhất trong cả nước?", opts: ["Hà Nội, Huế, Sài Gòn và Thái Nguyên", "Bắc Giang, Hải Dương, Hà Tĩnh và Quảng Nam", "Cao Bằng, Bắc Kạn, Lạng Sơn và Tuyên Quang", "Đồng Nai Thượng, Hà Tiên, Quảng Ngãi và Phú Yên."], ans: 1 },
+            { id: 8, topic: "CM tháng Tám 1945", q: "Sự kiện nào sau đây đánh dấu chế độ phong kiến Việt Nam hoàn toàn sụp đổ?", opts: ["Vua Bảo Đại tuyên bố thoái vị (30-8-1945)", "Khởi nghĩa giành chính quyền ở Hà Nội thắng lợi (19-8-1945)", "Hội nghị toàn quốc của Đảng họp ở Tân Trào (14, 15-8-1945)", "Nhật Bản tuyên bố đầu hàng Đồng minh không điều kiện (15-8-1945)."], ans: 0 },
+            { id: 9, topic: "CM tháng Tám 1945", q: "Một trong những nguyên nhân khiến cuộc Tổng khởi nghĩa tháng Tám năm 1945 ở Việt Nam diễn ra nhanh chóng và ít đổ máu là do:", opts: ["quân đội Đồng minh đã vào giải giáp hoàn toàn quân Nhật trước khi ta khởi nghĩa", "chính phủ thân Nhật Trần Trọng Kim chủ động bàn giao chính quyền cho Mặt trận Việt Minh", "trước áp lực và hoạt động khôn khéo của lực lượng cách mạng, quân Nhật án binh bất động", "lực lượng vũ trang của ta có trang bị vũ khí hiện đại vượt trội hơn hẳn quân đội Nhật Bản."], ans: 2 },
+            { id: 10, topic: "CM tháng Tám 1945", q: "Cao trào kháng Nhật, cứu nước (từ tháng 3 đến tháng 8-1945) có vai trò nào sau đây đối với thắng lợi của Cách mạng tháng Tám năm 1945?", opts: ["Đánh bại hoàn toàn lực lượng quân đội Nhật Bản trên toàn cõi Đông Dương", "Buộc thực dân Pháp phải kí kết hiệp định công nhận nền độc lập của Việt Nam", "Đưa Đảng Cộng sản Đông Dương từ hoạt động bí mật trở thành đảng cầm quyền", "Góp phần chuẩn bị lực lượng, tập dượt cho quần chúng đấu tranh, sẵn sàng tổng khởi nghĩa."], ans: 3 },
+            { id: 11, topic: "CM tháng Tám 1945", q: "Nhận xét nào sau đây là đúng về cuộc Tổng khởi nghĩa tháng Tám năm 1945 ở Việt Nam?", opts: ["Điều kiện khách quan giữ vai trò quyết định thắng lợi", "Sự kiện Nhật đảo chính Pháp là điều kiện bùng nổ", "Những điều kiện chủ quan quyết định thắng lợi của cuộc tổng khởi nghĩa", "Thắng lợi của tổng khởi nghĩa không phụ thuộc vào điều kiện khách quan."], ans: 2 },
+            { id: 12, topic: "Kháng chiến 1945-1975", q: "Một điểm tương đồng của Cách mạng tháng Tám năm 1945 và hai cuộc kháng chiến chống ngoại xâm (1945–1975) ở Việt Nam là gì?", opts: ["Lực lượng chính trị giữ vai trò quyết định", "Lực lượng vũ trang giữ vai trò quyết định", "Có sự sáng tạo trong phương thức sử dụng lực lượng", "Được sự giúp đỡ to lớn của các nước xã hội chủ nghĩa."], ans: 2 },
+            { id: 13, topic: "CM tháng Tám 1945", q: "Cách mạng tháng Tám năm 1945 ở Việt Nam và Cách mạng tháng Mười năm 1917 ở Nga có điểm chung nào sau đây?", opts: ["Nhiệm vụ chủ yếu là chống phát xít", "Đối tượng đấu tranh chủ yếu là giai cấp tư sản phản động", "Sử dụng hình thức đấu tranh vũ trang", "Nổ ra đồng thời trên cả hai địa bàn nông thôn và thành thị."], ans: 2 },
+            { id: 14, topic: "CM tháng Tám 1945", q: "Nội dung nào sau đây phản ánh đúng và đầy đủ nghệ thuật giành chính quyền trong Cách mạng tháng Tám năm 1945 ở Việt Nam?", opts: ["Giành chính quyền ở vùng nông thôn rồi bao vây thành thị", "Giành chính quyền ở đô thị lớn rồi tỏa về nông thôn", "Chờ đón thời cơ, kết hợp với tạo ra thời cơ và tận dụng đúng thời cơ", "Giành chính quyền bộ phận rồi tiến lên giành chính quyền toàn quốc."], ans: 2 },
+            { id: 15, topic: "Kháng chiến chống Pháp", q: "Cuộc kháng chiến chống thực dân Pháp (1945-1954) của nhân dân Việt Nam diễn ra trong bối cảnh quốc tế nào sau đây?", opts: ["Hệ thống xã hội chủ nghĩa đang hình thành", "Cách mạng Cuba đã giành được thắng lợi", "Xu thế hòa hoãn Đông-Tây đã xuất hiện", "Chiến tranh lạnh đã chấm dứt."], ans: 0 },
+            { id: 16, topic: "Kháng chiến chống Pháp", q: "Ngày 23/9/1945 đã diễn ra sự kiện lịch sử gì dưới đây?", opts: ["Pháp mở rộng đánh chiếm các tỉnh Nam Kì", "Pháp chính thức xâm lược Việt Nam lần thứ hai", "Pháp đánh chiếm một số vị trí quan trọng ở Nam Bộ", "Pháp tấn công đánh dấu ngày độc lập ở Sài Gòn."], ans: 0 },
+            { id: 17, topic: "Kháng chiến chống Pháp", q: "Rạng sáng ngày 23/9/1945 thực dân Pháp đã đánh úp trụ sở Ủy ban hành chính Nam Bộ và cơ quan tự vệ thành phố Sài Gòn, mở đầu cho âm mưu nào sau đây?", opts: ["Pháp mở rộng đánh chiếm Nam Kì", "Pháp chính thức xâm lược Việt Nam lần thứ hai", "Pháp đánh chiếm một số vị trí quan trọng ở Nam Bộ", "Pháp tấn công đánh dấu ngày độc lập ở Sài Gòn."], ans: 2 },
+            { id: 21, topic: "Kháng chiến chống Pháp", q: "Trong cuộc kháng chiến chống thực dân Pháp (1945-1954), tại Đại hội đại biểu lần thứ II (2/1951), Đảng Cộng sản Đông Dương quyết định đưa Đảng ra hoạt động công khai ở Việt Nam với tên gọi mới là:", opts: ["Đảng Cộng sản Việt Nam", "Đảng Lao động Việt Nam", "Đảng Dân chủ Việt Nam", "Đảng Xã hội Việt Nam."], ans: 1 },
+            { id: 33, topic: "Bảo vệ biên giới", q: "Trong cuộc chiến đấu bảo vệ Tổ quốc ở biên giới phía Bắc (1979–1989), mặt trận nào sau đây được coi là điểm đầu của cuộc chiến ác liệt kéo dài nhất (1984–1989)?", opts: ["Mặt trận Vị Xuyên (tỉnh Tuyên Quang/Hà Giang)", "Mặt trận Móng Cái", "Mặt trận Phong Thổ", "Mặt trận Lạng Sơn."], ans: 0 },
+            { id: 34, topic: "Công cuộc Đổi mới", q: "Đại hội đại biểu toàn quốc lần thứ VI của Đảng Cộng sản Việt Nam (12/1986) đã đề ra đường lối đổi mới đất nước với trọng tâm là đổi mới về:", opts: ["chính trị", "văn hóa", "đối ngoại", "kinh tế."], ans: 3 },
+            { id: 36, topic: "CM tháng Tám 1945", q: "Ngày 13-8-1945, Trung ương Đảng và Tổng bộ Việt Minh đã thành lập Ủy ban Khởi nghĩa toàn quốc và ban bố văn kiện nào sau đây?", opts: ["Quân lệnh số 1", "Tuyên ngôn Độc lập", "Lời kêu gọi toàn quốc kháng chiến", "Chỉ thị Không chiến kiến quốc."], ans: 0 },
+            { id: 37, topic: "CM tháng Tám 1945", q: "Trong Cách mạng tháng Tám năm 1945, địa điểm nào sau đây là nơi diễn ra Hội nghị toàn quốc của Đảng (14, 15-8) và Đại hội Quốc dân (16, 17-8)?", opts: ["Pác Bó (Cao Bằng)", "Tân Trào (Tuyên Quang)", "Định Hóa (Thái Nguyên)", "Ba Đình (Hà Nội)."], ans: 1 },
+            { id: 40, topic: "Kháng chiến chống Pháp", q: "Ngày 19-12-1946, trước hành động gây hấn của thực dân Pháp, Chủ tịch Hồ Chí Minh đã ra văn kiện nào sau đây?", opts: ["Hiệp định Sơ bộ Việt - Pháp", "Lời kêu gọi toàn quốc kháng chiến", "Bản Tạm ước Việt - Pháp", "Cương lĩnh chính trị đầu tiên."], ans: 1 },
+            { id: 41, topic: "Kháng chiến chống Pháp", q: "Thắng lợi của chiến dịch Điện Biên Phủ (7-5-1954) có ý nghĩa quan trọng nào sau đây đối với cuộc kháng chiến chống thực dân Pháp?", opts: ["Mở đầu giai đoạn quân đội Việt Nam giành quyền chủ động trên chiến trường Bắc Bộ", "Giải phóng hoàn toàn khu vực biên giới Việt - Trung", "Tạo cơ sở quyết định cho việc đàm phán và kí kết Hiệp định Giơ-ne-vơ về Đông Dương", "Đưa cách mạng hai miền Nam - Bắc cùng tiến lên chủ nghĩa xã hội."], ans: 2 },
+            { id: 42, topic: "Kháng chiến chống Mỹ", q: "Cuộc Tổng tiến công và nổi dậy Xuân 1975 của quân dân miền Nam Việt Nam đã trải qua ba chiến dịch theo đúng thứ tự thời gian nào sau đây?", opts: ["Chiến dịch Huế - Đà Nẵng, chiến dịch Tây Nguyên, chiến dịch Hồ Chí Minh", "Chiến dịch Đường 14 - Phước Long, chiến dịch Tây Nguyên, chiến dịch Hồ Chí Minh", "Chiến dịch Tây Nguyên, chiến dịch Huế - Đà Nẵng, chiến dịch Hồ Chí Minh", "Chiến dịch Tây Nguyên, chiến dịch Hòa Bình, chiến dịch Hồ Chí Minh."], ans: 2 },
+            { id: 43, topic: "Kháng chiến chống Mỹ", q: "Thắng lợi của quân dân miền Bắc trong 12 ngày đêm cuối năm 1972 (trận \"Điện Biên Phủ trên không\") có ý nghĩa quan trọng nào sau đây?", opts: ["Buộc Mỹ phải trở lại bàn hội nghị và kí Hiệp định Pa-ri về chấm dứt chiến tranh ở Việt Nam", "Chấm dứt hoàn toàn chiến lược \"Chiến tranh đặc biệt\"", "Buộc Mỹ phải chấm dứt không điều kiện chiến tranh phá hoại lần thứ nhất", "Đánh sụp đổ hoàn toàn của chính quyền Sài Gòn."], ans: 0 },
+            { id: 44, topic: "Kháng chiến chống Mỹ", q: "Chiến thắng nào sau đây của quân dân miền Nam trong cuộc kháng chiến chống Mỹ (1954-1975) đã mở ra cao trào \"Tìm Mỹ mà đánh, lùng ngụy mà diệt\"?", opts: ["Phong trào Đồng khởi năm 1960", "Chiến thắng Ấp Bắc năm 1963", "Chiến thắng Vạn Tường năm 1965", "Chiến thắng Tây Nguyên năm 1975."], ans: 2 },
+            { id: 50, topic: "Bảo vệ biên giới", q: "Sau khi lên nắm quyền (4/1975), chính quyền Pôn-pốt đã có hành động nào sau đây?", opts: ["Đi theo Mỹ để mở rộng quan hệ đối ngoại", "Ủng hộ hết lòng cho công cuộc xây dựng đất nước Việt Nam", "Phát động chiến tranh xâm lược biên giới Tây Nam Việt Nam", "Liên kết với các nước Đông Nam Á để chống lại Trung Quốc."], ans: 2 },
+            { id: 52, topic: "Biển Đông & Luật", q: "Năm 2012, Quốc hội nước Cộng hòa xã hội chủ nghĩa Việt Nam đã thông qua văn bản pháp lý quan trọng nào sau đây nhằm bảo vệ vững chắc chủ quyền biển đảo và phát triển kinh tế biển?", opts: ["Luật Biển Việt Nam", "Tuyên bố về lãnh hải và thềm lục địa", "Công ước về Luật Biển (UNCLOS)", "Tuyên bố về ứng xử của các bên ở Biển Đông (DOC)."], ans: 0 },
+            { id: 53, topic: "Công cuộc Đổi mới", q: "Đại hội đại biểu toàn quốc lần thứ VIII của Đảng Cộng sản Việt Nam (năm 1996) đã xác định Việt Nam chuyển sang thời kì mới nào sau đây?", opts: ["Khởi đầu công cuộc Đổi mới", "Khắc phục kinh tế, hàn gắn vết thương chiến tranh", "Đẩy mạnh công nghiệp hóa, hiện đại hóa đất nước", "Thực hiện kế hoạch Nhà nước 5 năm lần thứ nhất."], ans: 2 },
+            { id: 55, topic: "CM tháng Tám 1945", q: "Trong Cách mạng tháng Tám năm 1945, chiều ngày 16-8-1945, một đơn vị Giải phóng quân do Võ Nguyên Giáp chỉ huy xuất phát từ Tân Trào tiến về giải phóng tỉnh lị nào sau đây?", opts: ["Bắc Giang", "Hải Dương", "Thái Nguyên", "Quảng Nam."], ans: 2 },
+            { id: 56, topic: "CM tháng Tám 1945", q: "Trong Cách mạng tháng Tám năm 1945, hai địa phương nào sau đây giành được chính quyền muộn nhất trong cả nước (ngày 28-8-1945)?", opts: ["Đồng Nai Thượng và Hà Tiên", "Hà Nội và Sài Gòn", "Huế và Quảng Nam", "Bắc Giang và Hải Dương."], ans: 0 },
+            { id: 60, topic: "Kháng chiến chống Pháp", q: "Ngày 3-3-1951, Mặt trận Liên hiệp quốc dân Việt Nam (Mặt trận Liên Việt) được thành lập trên cơ sở hợp nhất hai tổ chức nào sau đây?", opts: ["Mặt trận Tổ quốc Việt Nam và Hội Liên hiệp phụ nữ", "Mặt trận Dân tộc giải phóng miền Nam và Hội Liên Việt", "Mặt trận Việt Minh và Liên minh nhân dân Việt-Miên-Lào", "Mặt trận Việt Minh và Hội Liên Việt."], ans: 3 },
+            { id: 61, topic: "Kháng chiến chống Pháp", q: "Cuộc Tiến công chiến lược Đông - Xuân 1953–1954 của quân dân Việt Nam có ý nghĩa trực tiếp nào sau đây?", opts: ["Làm phá sản bước đầu kế hoạch Na-va, chuẩn bị về vật chất và tinh thần mở chiến dịch Điện Biên Phủ", "Làm thất bại hoàn toàn Kế hoạch Rơ-ve", "Chấm dứt hoàn toàn cuộc chiến tranh xâm lược của Pháp", "Buộc thực dân Pháp phải kí Hiệp định Sơ bộ."], ans: 0 },
+            { id: 62, topic: "Kháng chiến chống Mỹ", q: "Trong cuộc kháng chiến chống Mỹ, cứu nước (1954-1975), chiến thắng nào sau đây của quân dân miền Nam đã mở ra khả năng đánh thắng Mỹ trong chiến lược \"Chiến tranh cục bộ\" về quân sự?", opts: ["Chiến thắng Ấp Bắc (1-1963)", "Chiến thắng Bình Giã (12-1964)", "Chiến thắng Vạn Tường (8-1965)", "Chiến thắng Đường 14-Phước Long (1-1975)."], ans: 2 },
+            { id: 63, topic: "Kháng chiến chống Mỹ", q: "Thắng lợi của phong trào Đồng khởi (1959-1960) đã đánh dấu bước phát triển nhảy vọt của cách mạng miền Nam Việt Nam vì đã:", opts: ["làm phá sản hoàn toàn chiến lược \"Chiến tranh đặc biệt\"", "buộc Mỹ phải chấp nhận đàm phán ở Pa-ri", "đánh đổ hoàn toàn chính quyền tay sai Ngô Đình Diệm", "chuyển cách mạng miền Nam từ thế giữ gìn lực lượng sang thế tiến công."], ans: 3 },
+            { id: 64, topic: "Bảo vệ biên giới", q: "Trong cuộc chiến đấu bảo vệ Tổ quốc ở vùng biên giới Tây Nam, ngày 7-1-1979, quân tình nguyện Việt Nam cùng quân dân Cam-pu-chia đã giải phóng hoàn toàn địa điểm nào sau đây?", opts: ["Thủ đô Phnôm Pênh (Cam-pu-chia)", "Đảo Phú Quốc (Kiên Giang)", "Tỉnh Tây Ninh", "Tỉnh An Giang."], ans: 0 },
+            { id: 85, topic: "Công cuộc Đổi mới", q: "Vì sao giai đoạn 1996-2006, Đảng Cộng sản Việt Nam thực hiện chủ trương đẩy mạnh công nghiệp hóa, hiện đại hóa đất nước?", opts: ["Nhằm chuyển dịch mạnh mẽ cơ cấu kinh tế theo hướng hiện đại", "Nhằm xây dựng nền văn hóa tiên tiến, đậm đà bản sắc dân tộc", "Nhấn mạnh giáo dục và đào tạo là quốc sách hàng đầu", "Để củng cố an ninh - quốc phòng vững mạnh."], ans: 0 },
+            { id: 86, topic: "Hội nhập quốc tế", q: "Trong nội dung đổi mới về đối ngoại giai đoạn 1996-2006, chủ trương \"hội nhập kinh tế quốc tế và khu vực\" nhằm:", opts: ["đẩy mạnh công nghiệp hóa, hiện đại hóa đất nước", "mục tiêu phục vụ sự nghiệp phát triển của đất nước", "xây dựng và phát triển nền văn hóa tiên tiến", "xây dựng và tăng cường an ninh - quốc phòng."], ans: 1 },
+            { id: 87, topic: "Công cuộc Đổi mới", q: "Vì sao trong đường lối đổi mới năm 1986, Đảng Cộng sản Việt Nam chủ trương đổi mới kinh tế là trọng tâm?", opts: ["Do hàng hóa trên thị trường khan hiếm, đắt đỏ", "Do đất nước đang thiếu lương thực trầm trọng", "Do đất nước đang lâm vào khủng hoảng kinh tế trầm trọng", "Do yêu cầu giải quyết việc làm cho người dân."], ans: 2 },
+            { id: 88, topic: "Công cuộc Đổi mới", q: "Đẩy mạnh công nghiệp hóa, hiện đại hóa gắn với phát triển kinh tế tri thức là nội dung đổi mới của Đảng Cộng sản Việt Nam trong giai đoạn 2006 đến nay được thể hiện ở lĩnh vực nào sau đây?", opts: ["Kinh tế", "Chính trị", "Đối ngoại", "Văn hóa - xã hội."], ans: 0 },
+            { id: 89, topic: "Công cuộc Đổi mới", q: "Nội dung nào sau đây là không đúng về quan điểm đổi mới của Đảng Cộng sản Việt Nam được đề ra tại Đại hội VI (1986)?", opts: ["Phải toàn diện và đồng bộ", "Không thay đổi mục tiêu xã hội chủ nghĩa", "Đổi mới kinh tế gắn với đổi mới chính trị", "Đổi mới chính trị là trọng tâm."], ans: 3 },
+            { id: 91, topic: "Công cuộc Đổi mới", q: "Trong công cuộc Đổi mới ở Việt Nam (từ năm 1986 đến nay), sự kiện nào sau đây diễn ra vào ngày 1-4-1989 đánh dấu sự kết thúc của một nét đặc trưng thời kỳ bao cấp?", opts: ["Khởi công xây dựng đường dây điện 500 kV Bắc - Nam", "Việt Nam chính thức gia nhập WTO", "Chế độ tem phiếu hoàn toàn được bãi bỏ ở Việt Nam", "Quốc hội thông qua Luật Biển Việt Nam."], ans: 2 }
+        ];
+
+        const BANK_PART2 = [
+            {
+                id: "p2_1",
+                title: "Tư liệu Hồ Chí Minh (tr. 410)",
+                passage: "“Lần đầu tiên trong lịch sử, một nước thuộc địa nhỏ yếu đã đánh thắng một nước thực dân hùng mạnh. Đó là một thắng lợi vẻ vang của nhân dân Việt Nam, đồng thời cũng là một thắng lợi của các lực lượng hòa bình, dân chủ và xã hội chủ nghĩa trên thế giới.”",
+                items: [
+                    { text: "Đoạn tư liệu trên đề cập đến ý nghĩa lịch sử của cuộc kháng chiến chống thực dân Pháp (1945 - 1954).", ans: true },
+                    { text: "Thắng lợi này đã chấm dứt hoàn toàn ách thống trị của thực dân Pháp trên đất nước Việt Nam và đưa miền Bắc tiến lên xây dựng chủ nghĩa xã hội.", ans: false },
+                    { text: "Nghệ thuật chiến tranh nhân dân của Việt Nam trong cuộc kháng chiến chống Pháp chỉ dựa vào lực lượng bộ đội chủ lực mà không cần sự tham gia của hậu phương.", ans: false },
+                    { text: "Thắng lợi của nhân dân Việt Nam đã giáng đòn nặng nề vào chủ nghĩa đế quốc, góp phần làm tan rã hệ thống thuộc địa và cổ vũ phong trào giải phóng dân tộc trên thế giới.", ans: true }
+                ]
+            },
+            {
+                id: "p2_2",
+                title: "Tư liệu \"Quyết tử để Tổ quốc quyết sinh\" (tr. 37)",
+                passage: "“Quyết tử để Tổ quốc quyết sinh” là lời biểu dương trong bức thư Chủ tịch Hồ Chí Minh viết ngày 27-1-1947 gửi các chiến sĩ Cảm tử quân Thủ đô. Tượng đài được xây dựng ở trung tâm Thủ đô Hà Nội, biểu tượng tinh thần bất khuất trong những ngày đầu toàn quốc kháng chiến.",
+                items: [
+                    { text: "Tư liệu nói về cuộc kháng chiến chống Pháp của ta bước vào giai đoạn giằng co và quyết liệt.", ans: false },
+                    { text: "Là lời động viên, biểu dương tinh thần của các chiến sĩ Cảm tử quân Thủ đô năm 1946.", ans: true },
+                    { text: "\"Quyết tử để tổ quốc quyết sinh\" là một trong những biểu tượng của tinh thần bất khuất, dũng cảm của quân dân Việt Nam trong những ngày đầu toàn quốc chống Pháp.", ans: true },
+                    { text: "Lời căn dặn của Chủ tịch Hồ Chí Minh trước khi các chiến sĩ Cảm tử Thủ đô ra trận.", ans: true }
+                ]
+            },
+            {
+                id: "p2_3",
+                title: "Lời kêu gọi toàn quốc kháng chiến (tr. 38)",
+                passage: "“Hỡi đồng bào! Chúng ta phải đứng lên! Bất kỳ đàn ông, đàn bà, bất kỳ người già, người trẻ... Hễ là người Việt Nam thì phải đứng lên đánh thực dân Pháp để cứu Tổ quốc. Ai có súng dùng súng. Ai có gươm dùng gươm...”",
+                items: [
+                    { text: "Tư liệu trên nói về đường lối kháng chiến toàn dân của Việt Nam trong kháng chiến chống Pháp.", ans: true },
+                    { text: "Đây là lời hiệu triệu toàn dân đứng lên đấu tranh chống thực dân Pháp của Chủ tịch Hồ Chí Minh.", ans: true },
+                    { text: "Tư liệu trên là lời khẳng định quyết tâm đánh giặc đến cùng của nhân dân Việt Nam.", ans: true },
+                    { text: "Việc đoàn kết với nhân dân thế giới đấu tranh chống đế quốc Pháp là hết sức cấp thiết.", ans: false }
+                ]
+            },
+            {
+                id: "p2_4",
+                title: "Tư liệu Biên giới Tây Nam (tr. 55-56)",
+                passage: "“Sau khi lên nắm quyền (4/1975), chính quyền Pôn-pốt đã phát động chiến tranh xâm lược biên giới Tây Nam Việt Nam, gây ra nhiều vụ thảm sát dã man đối với nhân dân Việt Nam, điển hình là vụ thảm sát Ba Chúc (4/1978)...”",
+                items: [
+                    { text: "Sau 1975, quân Pôn-pốt đã gây ra nhiều hành động khiêu khích, xâm phạm chủ quyền lãnh thổ của Việt Nam.", ans: true },
+                    { text: "Không chỉ đặt chặng trong nước, quân Pôn-pốt còn thảm sát đối với nhân dân Việt Nam.", ans: false },
+                    { text: "Hành động xâm lược của Pôn-pốt nhằm trả thù việc Việt Nam chia rẽ đất nước Cam-pu-chia.", ans: true },
+                    { text: "Vụ thảm sát Ba Chúc là nguyên nhân trực tiếp để Việt Nam đưa quân sang Cam-pu-chia.", ans: true }
+                ]
+            },
+            {
+                id: "p2_5",
+                title: "Tư liệu Biên giới phía Bắc 1979 (tr. 56)",
+                passage: "“Sáng ngày 17-2-1979, hàng chục vạn quân Trung Quốc tấn công dọc tuyến biên giới phía Bắc dài hơn 1000 km từ Móng Cái (Quảng Ninh) đến Phong Thổ (Lai Châu)... Quân dân 6 tỉnh biên giới đã anh dũng chiến đấu bảo vệ Tổ quốc.”",
+                items: [
+                    { text: "Cuộc chiến đấu bảo vệ Tổ quốc ở vùng biên giới phía Bắc bắt đầu từ ngày 17-2-1979 trên toàn tuyến biên giới dài hơn 1000 km từ Quảng Ninh đến Lai Châu.", ans: true },
+                    { text: "Cuộc chiến đấu anh dũng của quân dân sáu tỉnh biên giới phía Bắc và cả nước đã làm thất bại mục tiêu \"đánh nhanh, thắng nhanh\", buộc Trung Quốc tuyên bố rút quân ngày 5-3-1979.", ans: true },
+                    { text: "Ngay sau ngày 5-3-1979, tình hình trên toàn tuyến biên giới phía Bắc lập tức trở lại hoàn toàn bình ổn, không còn diễn ra xung đột vũ trang nữa.", ans: false },
+                    { text: "Cuộc đấu tranh bảo vệ Tổ quốc từ sau tháng 4-1975 đã khẳng định ý chí độc lập, tự chủ của nhân dân Việt Nam.", ans: true }
+                ]
+            },
+            {
+                id: "p2_6",
+                title: "Tư liệu Biển Đông 1988 & 2014 (tr. 57)",
+                passage: "“Tháng 3/1988, quân đội Trung Quốc đánh chiếm trái phép đảo Gạc Ma, Cô Lin, Len Đao thuộc quần đảo Trường Sa của Việt Nam. Năm 2014, Trung Quốc hạ đặt giàn khoan Hải Dương 981 trái phép trong vùng đặc quyền kinh tế của Việt Nam.”",
+                items: [
+                    { text: "Tư liệu 1 và 2 đề cập đến hành động xâm phạm chủ quyền Việt Nam của Trung Quốc.", ans: true },
+                    { text: "Năm 1988, Trung Quốc đánh và chiếm giữ toàn bộ quần đảo Trường Sa của Việt Nam.", ans: false },
+                    { text: "Năm 2014, Việt Nam đấu tranh quyết liệt, theo luật pháp quốc tế để bảo vệ chủ quyền.", ans: true },
+                    { text: "Từ 2014 đến nay, Trung Quốc không còn hành động xâm phạm chủ quyền Việt Nam.", ans: false }
+                ]
+            },
+            {
+                id: "p2_7",
+                title: "Tư liệu Luật Biển Việt Nam 2012 (tr. 57)",
+                passage: "“Trong giải quyết tranh chấp chủ quyền biển đảo, Việt Nam luôn kiên quyết và kiên trì đấu tranh bằng các biện pháp hòa bình phù hợp với nguyên tắc cơ bản của luật pháp quốc tế (UNCLOS 1982), Luật Biển Việt Nam 2012...”",
+                items: [
+                    { text: "Sau Đại thắng Xuân 1975, Nhà nước CHXHCN Việt Nam thực hiện quản lí toàn bộ lãnh thổ đất nước, bao gồm cả quần đảo Hoàng Sa và Trường Sa.", ans: true },
+                    { text: "Việc Việt Nam phê chuẩn UNCLOS 1982 và ban hành Luật Biển Việt Nam 2012 thể hiện lập trường thượng tôn pháp luật quốc tế.", ans: true },
+                    { text: "Để bảo vệ chủ quyền biển đảo hiện nay, Việt Nam chủ trương đóng cửa, hạn chế hợp tác quốc tế.", ans: false },
+                    { text: "Bài học kết hợp chặt chẽ hai nhiệm vụ chiến lược xây dựng và bảo vệ Tổ quốc có giá trị xuyên suốt.", ans: true }
+                ]
+            },
+            {
+                id: "p2_8",
+                title: "Tư liệu Bãi bỏ tem phiếu 1/4/1989 (tr. 65)",
+                passage: "“Ngày 01/4/1989, chế độ tem phiếu hoàn toàn được bãi bỏ ở Việt Nam. Đây là mốc kết thúc của việc phải dùng để mua các mặt hàng thiết yếu của đời sống do Nhà nước phân phối, mở ra thời kỳ kinh tế hàng hóa nhiều thành phần.”",
+                items: [
+                    { text: "Tư liệu nói về việc bãi bỏ chế độ tem phiếu và kết thúc thời kỳ bao cấp ở Việt Nam.", ans: true },
+                    { text: "Thời kỳ bao cấp là biểu hiện của nền kinh tế thị trường định hướng xã hội chủ nghĩa.", ans: false },
+                    { text: "Sau thời kỳ bao cấp, Việt Nam đã xây dựng nền kinh tế nhiều thành phần có kiểm soát.", ans: true },
+                    { text: "Người dân Việt Nam mong muốn được quay lại thời kỳ bao cấp như trước khi đổi mới.", ans: false }
+                ]
+            }
+        ];
+
+        /* =========================================
+           2. TRẠNG THÁI ỨNG DỤNG (STATE)
+        ========================================== */
+        let userXP = parseInt(localStorage.getItem('history12_xp') || '0', 10);
+        let currentCombo = 0;
+
+        let currentExamP1 = [];
+        let currentExamP2 = [];
+        let userAnsP1 = {}; // { index: optionIndex }
+        let userAnsP2 = {}; // { index: { 0: true/false, ... } }
+        let isSubmitted = false;
+
+        let timerInterval = null;
+        let timeLeft = 50 * 60; // 50 phút
+        let isTimerPaused = false;
+
+        /* =========================================
+           3. HIỆU ỨNG NỀN HẠT & CONFETTI
+        ========================================== */
+        function initParticles() {
+            const canvas = document.getElementById('particles-canvas');
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            for (let i = 0; i < 65; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    r: Math.random() * 2.5 + 0.8,
+                    dx: (Math.random() - 0.5) * 0.6,
+                    dy: (Math.random() - 0.5) * 0.6,
+                    alpha: Math.random() * 0.5 + 0.2
+                });
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+                    ctx.fill();
+                    p.x += p.dx;
+                    p.y += p.dy;
+                    if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+                    if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+                });
+                requestAnimationFrame(draw);
+            }
+            draw();
+        }
+
+        function fireConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#facc15', '#f472b6', '#38bdf8', '#4ade80', '#fb923c', '#a78bfa'];
+            let pieces = [];
+            for (let i = 0; i < 120; i++) {
+                pieces.push({
+                    x: canvas.width / 2,
+                    y: canvas.height / 2 + 60,
+                    w: Math.random() * 10 + 5,
+                    h: Math.random() * 6 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    vx: (Math.random() - 0.5) * 16,
+                    vy: (Math.random() - 0.9) * 16,
+                    rot: Math.random() * 360,
+                    vrot: (Math.random() - 0.5) * 12,
+                    gravity: 0.35
+                });
+            }
+
+            let frames = 0;
+            function update() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.vy += p.gravity;
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rot += p.vrot;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot * Math.PI / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+                frames++;
+                if (frames < 130) {
+                    requestAnimationFrame(update);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            update();
+        }
+
+        function addXP(amount) {
+            userXP += amount;
+            localStorage.setItem('history12_xp', userXP);
+            document.getElementById('header-xp').textContent = userXP;
+            document.getElementById('game-xp').textContent = userXP;
+        }
+
+        /* =========================================
+           4. MÀN HÌNH KHÓA (ACCESS GATE)
+        ========================================== */
+        document.getElementById('toggle-password').addEventListener('click', function () {
+            const input = document.getElementById('password-input');
+            const icon = this.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        });
+
+        document.getElementById('login-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const val = document.getElementById('password-input').value.trim();
+            const err = document.getElementById('login-error');
+            const card = document.getElementById('lock-card');
+
+            if (val === 'hoangducduong') {
+                err.classList.add('hidden');
+                fireConfetti();
+                const gate = document.getElementById('access-gate');
+                gate.classList.add('opacity-0', 'pointer-events-none');
+                setTimeout(() => {
+                    gate.classList.add('hidden');
+                    document.getElementById('main-app').classList.remove('hidden');
+                    generateExam('01');
+                }, 500);
+            } else {
+                err.classList.remove('hidden');
+                card.classList.remove('animate-shake');
+                void card.offsetWidth; // trigger reflow
+                card.classList.add('animate-shake');
+            }
+        });
+
+        function lockApp() {
+            document.getElementById('password-input').value = '';
+            document.getElementById('main-app').classList.add('hidden');
+            const gate = document.getElementById('access-gate');
+            gate.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+        }
+
+        /* =========================================
+           5. CHUYỂN TAB (LÀM ĐỀ / TRÒ CHƠI)
+        ========================================== */
+        function switchTab(tab) {
+            const secExam = document.getElementById('section-exam');
+            const secGame = document.getElementById('section-game');
+            const btnExam = document.getElementById('tab-exam');
+            const btnGame = document.getElementById('tab-game');
+
+            if (tab === 'exam') {
+                secExam.classList.remove('hidden');
+                secGame.classList.add('hidden');
+                btnExam.className = "px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 bg-white text-blue-700 shadow-sm";
+                btnGame.className = "px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 text-slate-600 hover:text-indigo-700";
+            } else {
+                secExam.classList.add('hidden');
+                secGame.classList.remove('hidden');
+                btnGame.className = "px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-sm";
+                btnExam.className = "px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 text-slate-600 hover:text-blue-700";
+                drawWheel();
+            }
+        }
+
+        /* =========================================
+           6. KHU VỰC LÀM ĐỀ THI THPT
+        ========================================== */
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function generateExam(code) {
+            isSubmitted = false;
+            userAnsP1 = {};
+            userAnsP2 = {};
+
+            document.getElementById('exam-result-card').classList.add('hidden');
+            document.getElementById('btn-submit-exam').classList.remove('hidden');
+
+            const label = code === 'random' ? Math.floor(100 + Math.random() * 899) : code;
+            document.getElementById('exam-code-label').textContent = label;
+
+            // Lấy 24 câu Phần I và 4 chùm Phần II
+            currentExamP1 = shuffleArray(BANK_PART1).slice(0, 24);
+            currentExamP2 = shuffleArray(BANK_PART2).slice(0, 4);
+
+            renderExam();
+            resetTimer();
+        }
+
+        function renderExam() {
+            const letters = ['A', 'B', 'C', 'D'];
+            const p1El = document.getElementById('part1-container');
+            p1El.innerHTML = currentExamP1.map((item, idx) => `
+                <div id="p1-card-${idx}" class="p-4 rounded-xl border border-slate-100 hover:border-blue-100 transition bg-white">
+                    <div class="flex items-start gap-3 mb-3">
+                        <span class="shrink-0 w-7 h-7 rounded-lg bg-blue-50 text-blue-700 font-extrabold text-xs flex items-center justify-center border border-blue-100">${idx + 1}</span>
+                        <p class="font-semibold text-slate-900 leading-relaxed text-sm sm:text-base">${item.q}</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pl-0 sm:pl-10">
+                        ${item.opts.map((opt, oIdx) => `
+                            <button type="button" onclick="selectP1(${idx}, ${oIdx})" id="p1-${idx}-opt-${oIdx}"
+                                class="text-left px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 text-sm transition flex items-start gap-2.5">
+                                <span class="shrink-0 w-6 h-6 rounded-full border border-slate-300 font-bold text-xs flex items-center justify-center text-slate-600 bg-white">${letters[oIdx]}</span>
+                                <span class="text-slate-700 leading-snug">${opt}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                    <div id="p1-feedback-${idx}" class="hidden mt-3 sm:ml-10 text-xs font-bold"></div>
+                </div>
+            `).join('');
+
+            const p2El = document.getElementById('part2-container');
+            const subLetters = ['a', 'b', 'c', 'd'];
+            p2El.innerHTML = currentExamP2.map((cluster, cIdx) => `
+                <div id="p2-card-${cIdx}" class="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/50">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-extrabold text-xs">Câu ${cIdx + 1}</span>
+                        <span class="font-bold text-slate-900 text-sm">${cluster.title}</span>
+                    </div>
+                    <div class="bg-white border-l-4 border-indigo-500 rounded-r-xl p-3.5 text-sm italic text-slate-700 leading-relaxed mb-4 shadow-sm">
+                        ${cluster.passage}
+                    </div>
+                    <div class="space-y-2.5">
+                        ${cluster.items.map((sub, sIdx) => `
+                            <div id="p2-${cIdx}-row-${sIdx}" class="bg-white rounded-xl p-3 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <p class="text-sm text-slate-800 leading-snug flex-1">
+                                    <strong class="text-indigo-700">${subLetters[sIdx]})</strong> ${sub.text}
+                                </p>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <button type="button" onclick="selectP2(${cIdx}, ${sIdx}, true)" id="p2-${cIdx}-${sIdx}-true"
+                                        class="px-4 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-600 hover:bg-emerald-50 hover:border-emerald-400 transition">
+                                        Đúng
+                                    </button>
+                                    <button type="button" onclick="selectP2(${cIdx}, ${sIdx}, false)" id="p2-${cIdx}-${sIdx}-false"
+                                        class="px-4 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-600 hover:bg-rose-50 hover:border-rose-400 transition">
+                                        Sai
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            renderNavigator();
+        }
+
+        function selectP1(qIdx, optIdx) {
+            if (isSubmitted) return;
+            userAnsP1[qIdx] = optIdx;
+            for (let i = 0; i < 4; i++) {
+                const btn = document.getElementById(`p1-${qIdx}-opt-${i}`);
+                const circle = btn.querySelector('span');
+                if (i === optIdx) {
+                    btn.className = "text-left px-3.5 py-2.5 rounded-xl border-2 border-blue-600 bg-blue-50 text-sm transition flex items-start gap-2.5 shadow-sm";
+                    circle.className = "shrink-0 w-6 h-6 rounded-full border-2 border-blue-600 font-bold text-xs flex items-center justify-center text-white bg-blue-600";
+                } else {
+                    btn.className = "text-left px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 text-sm transition flex items-start gap-2.5";
+                    circle.className = "shrink-0 w-6 h-6 rounded-full border border-slate-300 font-bold text-xs flex items-center justify-center text-slate-600 bg-white";
+                }
+            }
+            renderNavigator();
+        }
+
+        function selectP2(cIdx, sIdx, val) {
+            if (isSubmitted) return;
+            if (!userAnsP2[cIdx]) userAnsP2[cIdx] = {};
+            userAnsP2[cIdx][sIdx] = val;
+
+            const btnT = document.getElementById(`p2-${cIdx}-${sIdx}-true`);
+            const btnF = document.getElementById(`p2-${cIdx}-${sIdx}-false`);
+            if (val === true) {
+                btnT.className = "px-4 py-1.5 rounded-lg border-2 border-emerald-600 bg-emerald-600 text-xs font-bold text-white shadow-sm transition";
+                btnF.className = "px-4 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-600 hover:bg-rose-50 transition";
+            } else {
+                btnF.className = "px-4 py-1.5 rounded-lg border-2 border-rose-600 bg-rose-600 text-xs font-bold text-white shadow-sm transition";
+                btnT.className = "px-4 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-600 hover:bg-emerald-50 transition";
+            }
+            renderNavigator();
+        }
+
+        function renderNavigator() {
+            let answeredTotal = 0;
+            const p1Grid = document.getElementById('nav-p1-grid');
+            p1Grid.innerHTML = currentExamP1.map((item, idx) => {
+                let cls = "bg-slate-100 text-slate-600 border-slate-200";
+                if (isSubmitted) {
+                    if (userAnsP1[idx] === item.ans) cls = "bg-emerald-500 text-white border-emerald-600";
+                    else cls = "bg-rose-500 text-white border-rose-600";
+                } else if (userAnsP1[idx] !== undefined) {
+                    cls = "bg-blue-600 text-white border-blue-700";
+                    answeredTotal++;
+                }
+                return `<a href="#p1-card-${idx}" class="h-8 rounded-lg border text-xs font-bold flex items-center justify-center transition ${cls}">${idx + 1}</a>`;
+            }).join('');
+
+            const p2Grid = document.getElementById('nav-p2-grid');
+            p2Grid.innerHTML = currentExamP2.map((cluster, cIdx) => {
+                const ansObj = userAnsP2[cIdx] || {};
+                const count = Object.keys(ansObj).length;
+                let cls = "bg-slate-100 text-slate-600 border-slate-200";
+                if (isSubmitted) {
+                    let correctSubs = 0;
+                    cluster.items.forEach((s, i) => { if (ansObj[i] === s.ans) correctSubs++; });
+                    cls = correctSubs === 4 ? "bg-emerald-500 text-white border-emerald-600" : "bg-amber-500 text-white border-amber-600";
+                } else if (count === 4) {
+                    cls = "bg-indigo-600 text-white border-indigo-700";
+                    answeredTotal++;
+                } else if (count > 0) {
+                    cls = "bg-indigo-100 text-indigo-700 border-indigo-300";
+                }
+                return `<a href="#p2-card-${cIdx}" class="h-8 rounded-lg border text-xs font-bold flex items-center justify-center transition ${cls}">C${cIdx + 1}</a>`;
+            }).join('');
+
+            document.getElementById('nav-answered-count').textContent = answeredTotal;
+        }
+
+        /* Đồng hồ đếm ngược */
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timeLeft = 50 * 60;
+            isTimerPaused = false;
+            document.getElementById('btn-pause-timer').innerHTML = '<i class="fa-solid fa-pause"></i>';
+            document.getElementById('timer-box').classList.remove('text-rose-600', 'bg-rose-50', 'border-rose-300');
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                if (!isTimerPaused && !isSubmitted) {
+                    timeLeft--;
+                    updateTimerDisplay();
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        submitExam();
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            const s = (timeLeft % 60).toString().padStart(2, '0');
+            document.getElementById('timer-display').textContent = `${m}:${s}`;
+            if (timeLeft <= 300) {
+                document.getElementById('timer-box').classList.add('text-rose-600', 'bg-rose-50', 'border-rose-300');
+            }
+        }
+
+        function toggleTimer() {
+            isTimerPaused = !isTimerPaused;
+            document.getElementById('btn-pause-timer').innerHTML = isTimerPaused
+                ? '<i class="fa-solid fa-play text-emerald-600"></i>'
+                : '<i class="fa-solid fa-pause"></i>';
+        }
+
+        function confirmSubmitExam() {
+            const doneP1 = Object.keys(userAnsP1).length;
+            const doneP2 = Object.values(userAnsP2).filter(o => Object.keys(o).length === 4).length;
+            document.getElementById('confirm-modal-text').textContent = `Bạn đã trả lời ${doneP1}/24 câu Phần I và ${doneP2}/4 chùm Phần II. Bạn có chắc chắn muốn nộp bài để chấm điểm?`;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        function submitExam() {
+            closeConfirmModal();
+            clearInterval(timerInterval);
+            isSubmitted = true;
+
+            const letters = ['A', 'B', 'C', 'D'];
+            let p1Correct = 0;
+            let p2Score = 0;
+            let p2CorrectSubs = 0;
+            let p2WrongSubs = 0;
+
+            // Chấm Phần I (0.25đ / câu)
+            currentExamP1.forEach((item, idx) => {
+                const chosen = userAnsP1[idx];
+                const card = document.getElementById(`p1-card-${idx}`);
+                const fb = document.getElementById(`p1-feedback-${idx}`);
+                fb.classList.remove('hidden');
+
+                if (chosen === item.ans) {
+                    p1Correct++;
+                    card.classList.add('border-emerald-300', 'bg-emerald-50/30');
+                    card.dataset.correct = "true";
+                    fb.className = "mt-3 sm:ml-10 text-xs font-bold text-emerald-700";
+                    fb.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> Chính xác! Đáp án đúng là ${letters[item.ans]}.`;
+                } else {
+                    card.classList.add('border-rose-300', 'bg-rose-50/30');
+                    card.dataset.correct = "false";
+                    fb.className = "mt-3 sm:ml-10 text-xs font-bold text-rose-700";
+                    fb.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1"></i> Chưa chính xác! Bạn chọn: ${chosen !== undefined ? letters[chosen] : 'Bỏ trống'} | Đáp án đúng: ${letters[item.ans]}.`;
+                }
+
+                for (let o = 0; o < 4; o++) {
+                    const btn = document.getElementById(`p1-${idx}-opt-${o}`);
+                    if (o === item.ans) {
+                        btn.className = "text-left px-3.5 py-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-100 text-sm flex items-start gap-2.5 font-semibold";
+                    } else if (o === chosen && chosen !== item.ans) {
+                        btn.className = "text-left px-3.5 py-2.5 rounded-xl border-2 border-rose-500 bg-rose-100 text-sm flex items-start gap-2.5 line-through";
+                    }
+                }
+            });
+
+            // Chấm Phần II chuẩn Bộ GD&ĐT
+            const scoreMap = { 0: 0, 1: 0.1, 2: 0.25, 3: 0.5, 4: 1.0 };
+            currentExamP2.forEach((cluster, cIdx) => {
+                const ansObj = userAnsP2[cIdx] || {};
+                let correctInCluster = 0;
+                cluster.items.forEach((sub, sIdx) => {
+                    const row = document.getElementById(`p2-${cIdx}-row-${sIdx}`);
+                    const chosen = ansObj[sIdx];
+                    if (chosen === sub.ans) {
+                        correctInCluster++;
+                        p2CorrectSubs++;
+                        row.className = "bg-emerald-50 rounded-xl p-3 border border-emerald-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+                    } else {
+                        p2WrongSubs++;
+                        row.className = "bg-rose-50 rounded-xl p-3 border border-rose-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+                        const note = document.createElement('span');
+                        note.className = "text-[11px] font-bold text-rose-700 ml-2";
+                        note.textContent = `(Đáp án đúng: ${sub.ans ? 'Đúng' : 'Sai'})`;
+                        row.querySelector('p').appendChild(note);
+                    }
+                });
+                p2Score += scoreMap[correctInCluster];
+                document.getElementById(`p2-card-${cIdx}`).dataset.correct = correctInCluster === 4 ? "true" : "false";
+            });
+
+            const p1Score = p1Correct * 0.25;
+            const totalScore = p1Score + p2Score;
+            const timeSpent = (50 * 60) - timeLeft;
+            const mSpent = Math.floor(timeSpent / 60).toString().padStart(2, '0');
+            const sSpent = (timeSpent % 60).toString().padStart(2, '0');
+
+            document.getElementById('res-total-score').textContent = totalScore.toFixed(2);
+            document.getElementById('res-p1-score').textContent = p1Score.toFixed(2);
+            document.getElementById('res-p2-score').textContent = p2Score.toFixed(2);
+            document.getElementById('res-correct-count').textContent = `${p1Correct} / ${p2CorrectSubs}`;
+            document.getElementById('res-wrong-count').textContent = `${24 - p1Correct} / ${p2WrongSubs}`;
+            document.getElementById('res-time').textContent = `${mSpent}:${sSpent}`;
+
+            document.getElementById('exam-result-card').classList.remove('hidden');
+            document.getElementById('btn-submit-exam').classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if (totalScore >= 8) fireConfetti();
+            addXP(Math.round(totalScore * 10));
+            renderNavigator();
+        }
+
+        function filterReview(mode) {
+            currentExamP1.forEach((_, idx) => {
+                const el = document.getElementById(`p1-card-${idx}`);
+                if (mode === 'wrong' && el.dataset.correct === 'true') el.classList.add('hidden');
+                else el.classList.remove('hidden');
+            });
+            currentExamP2.forEach((_, idx) => {
+                const el = document.getElementById(`p2-card-${idx}`);
+                if (mode === 'wrong' && el.dataset.correct === 'true') el.classList.add('hidden');
+                else el.classList.remove('hidden');
+            });
+        }
+
+        /* =========================================
+           7. KHU VỰC TRÒ CHƠI ÔN TẬP
+        ========================================== */
+        function switchGame(name) {
+            ['wheel', 'blitz', 'flashcard'].forEach(g => {
+                document.getElementById(`game-panel-${g}`).classList.add('hidden');
+                document.getElementById(`btn-game-${g}`).className = "px-5 py-3 rounded-2xl font-bold text-sm transition flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/15";
+            });
+            document.getElementById(`game-panel-${name}`).classList.remove('hidden');
+            document.getElementById(`btn-game-${name}`).className = "px-5 py-3 rounded-2xl font-bold text-sm transition flex items-center gap-2 bg-gradient-to-r from-amber-400 to-orange-500 text-slate-900 shadow-lg shadow-orange-500/30";
+            if (name === 'wheel') drawWheel();
+            if (name === 'flashcard') renderFlashcard();
+        }
+
+        // --- MINI GAME 1: VÒNG QUAY ---
+        const WHEEL_TOPICS = ["CM tháng Tám", "Chống Pháp", "Chống Mỹ", "Biên giới", "Biển Đông", "Đổi mới 1986"];
+        const WHEEL_COLORS = ["#f59e0b", "#ec4899", "#3b82f6", "#10b981", "#8b5cf6", "#06b6d4"];
+        let wheelAngle = 0;
+
+        function drawWheel() {
+            const canvas = document.getElementById('wheel-canvas');
+            const ctx = canvas.getContext('2d');
+            const r = canvas.width / 2;
+            const arc = (2 * Math.PI) / WHEEL_TOPICS.length;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            WHEEL_TOPICS.forEach((topic, i) => {
+                const start = i * arc;
+                ctx.beginPath();
+                ctx.fillStyle = WHEEL_COLORS[i];
+                ctx.moveTo(r, r);
+                ctx.arc(r, r, r - 4, start, start + arc);
+                ctx.lineTo(r, r);
+                ctx.fill();
+
+                ctx.save();
+                ctx.translate(r, r);
+                ctx.rotate(start + arc / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "#fff";
+                ctx.font = "bold 14px Inter, sans-serif";
+                ctx.fillText(topic, r - 20, 5);
+                ctx.restore();
+            });
+        }
+
+        function spinWheel() {
+            const btn = document.getElementById('btn-spin');
+            btn.disabled = true;
+            const extra = Math.floor(1440 + Math.random() * 720);
+            wheelAngle += extra;
+            document.getElementById('wheel-canvas').style.transform = `rotate(${wheelAngle}deg)`;
+
+            setTimeout(() => {
+                btn.disabled = false;
+                const randQ = BANK_PART1[Math.floor(Math.random() * BANK_PART1.length)];
+                openWheelModal(randQ);
+            }, 4600);
+        }
+
+        function openWheelModal(qObj) {
+            document.getElementById('wm-topic').textContent = qObj.topic;
+            document.getElementById('wm-question').textContent = qObj.q;
+            const fb = document.getElementById('wm-feedback');
+            fb.classList.add('hidden');
+            const optsEl = document.getElementById('wm-options');
+            optsEl.innerHTML = qObj.opts.map((o, i) => `
+                <button onclick="answerWheel(${i}, ${qObj.ans}, this)" class="w-full text-left px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-sm font-medium transition">
+                    ${['A', 'B', 'C', 'D'][i]}. ${o}
+                </button>
+            `).join('');
+            document.getElementById('wheel-modal').classList.remove('hidden');
+        }
+
+        function answerWheel(chosen, ans, btn) {
+            const fb = document.getElementById('wm-feedback');
+            const card = document.getElementById('wheel-modal-card');
+            fb.classList.remove('hidden');
+            if (chosen === ans) {
+                btn.className = "w-full text-left px-4 py-3 rounded-xl bg-emerald-500 text-white text-sm font-bold animate-pop-glow";
+                fb.className = "mt-4 p-3 rounded-xl text-sm font-bold text-center bg-emerald-500/20 text-emerald-300";
+                fb.textContent = "🎉 Tuyệt vời! +20 XP";
+                addXP(20);
+                currentCombo++;
+                document.getElementById('game-combo').textContent = currentCombo;
+                fireConfetti();
+            } else {
+                btn.className = "w-full text-left px-4 py-3 rounded-xl bg-rose-500 text-white text-sm font-bold";
+                card.classList.remove('animate-shake');
+                void card.offsetWidth;
+                card.classList.add('animate-shake');
+                fb.className = "mt-4 p-3 rounded-xl text-sm font-bold text-center bg-rose-500/20 text-rose-300";
+                fb.textContent = `Sai rồi! Đáp án đúng là ${['A', 'B', 'C', 'D'][ans]}.`;
+                currentCombo = 0;
+                document.getElementById('game-combo').textContent = 0;
+            }
+        }
+
+        function closeWheelModal() {
+            document.getElementById('wheel-modal').classList.add('hidden');
+        }
+
+        // --- MINI GAME 2: BLITZ 60S ---
+        let blitzTimer = null;
+        let blitzTime = 60;
+        let blitzScore = 0;
+        let blitzCorrect = 0;
+        let blitzStreak = 0;
+        let blitzPool = [];
+
+        function startBlitz() {
+            clearInterval(blitzTimer);
+            blitzTime = 60;
+            blitzScore = 0;
+            blitzCorrect = 0;
+            blitzStreak = 0;
+            blitzPool = shuffleArray(BANK_PART1);
+
+            document.getElementById('blitz-start-screen').classList.add('hidden');
+            document.getElementById('blitz-end-screen').classList.add('hidden');
+            document.getElementById('blitz-play-screen').classList.remove('hidden');
+            document.getElementById('blitz-score').textContent = '0';
+            document.getElementById('blitz-time').textContent = '60';
+            document.getElementById('blitz-multiplier').textContent = 'x1 Điểm';
+
+            nextBlitzQ();
+            blitzTimer = setInterval(() => {
+                blitzTime--;
+                document.getElementById('blitz-time').textContent = blitzTime;
+                if (blitzTime <= 0) {
+                    clearInterval(blitzTimer);
+                    document.getElementById('blitz-play-screen').classList.add('hidden');
+                    document.getElementById('blitz-end-screen').classList.remove('hidden');
+                    document.getElementById('blitz-final-score').textContent = blitzScore;
+                    document.getElementById('blitz-final-correct').textContent = blitzCorrect;
+                    addXP(Math.floor(blitzScore / 5));
+                    fireConfetti();
+                }
+            }, 1000);
+        }
+
+        function nextBlitzQ() {
+            if (blitzPool.length === 0) blitzPool = shuffleArray(BANK_PART1);
+            const qObj = blitzPool.pop();
+            document.getElementById('blitz-topic').textContent = qObj.topic;
+            document.getElementById('blitz-question-text').textContent = qObj.q;
+            document.getElementById('blitz-options').innerHTML = qObj.opts.map((o, i) => `
+                <button onclick="answerBlitz(${i}, ${qObj.ans})" class="text-left px-4 py-3 rounded-xl bg-white/10 hover:bg-cyan-500/30 border border-white/15 text-sm font-medium transition">
+                    <strong>${['A', 'B', 'C', 'D'][i]}.</strong> ${o}
+                </button>
+            `).join('');
+        }
+
+        function answerBlitz(chosen, ans) {
+            const box = document.getElementById('blitz-question-box');
+            if (chosen === ans) {
+                blitzCorrect++;
+                blitzStreak++;
+                const mult = Math.min(4, 1 + Math.floor(blitzStreak / 3));
+                blitzScore += 10 * mult;
+                document.getElementById('blitz-score').textContent = blitzScore;
+                document.getElementById('blitz-multiplier').textContent = `x${mult} Điểm`;
+                box.classList.remove('animate-pop-glow');
+                void box.offsetWidth;
+                box.classList.add('animate-pop-glow');
+            } else {
+                blitzStreak = 0;
+                document.getElementById('blitz-multiplier').textContent = 'x1 Điểm';
+                box.classList.remove('animate-shake');
+                void box.offsetWidth;
+                box.classList.add('animate-shake');
+            }
+            nextBlitzQ();
+        }
+
+        // --- MINI GAME 3: FLASHCARD 3D ---
+        let fcList = [...BANK_PART1];
+        let fcIdx = 0;
+
+        function renderFlashcard() {
+            const item = fcList[fcIdx];
+            document.getElementById('flashcard-inner').classList.remove('rotate-y-180');
+            document.getElementById('fc-index').textContent = fcIdx + 1;
+            document.getElementById('fc-total').textContent = fcList.length;
+            document.getElementById('fc-topic').textContent = item.topic;
+            document.getElementById('fc-front-text').textContent = item.q;
+            document.getElementById('fc-back-letter').textContent = ['A', 'B', 'C', 'D'][item.ans];
+            document.getElementById('fc-back-text').textContent = item.opts[item.ans];
+        }
+
+        function flipFlashcard() {
+            document.getElementById('flashcard-inner').classList.toggle('rotate-y-180');
+        }
+
+        function nextFlashcard() {
+            fcIdx = (fcIdx + 1) % fcList.length;
+            renderFlashcard();
+        }
+
+        function prevFlashcard() {
+            fcIdx = (fcIdx - 1 + fcList.length) % fcList.length;
+            renderFlashcard();
+        }
+
+        function shuffleFlashcards() {
+            fcList = shuffleArray(fcList);
+            fcIdx = 0;
+            renderFlashcard();
+        }
+
+        /* =========================================
+           8. KHỞI TẠO KHI LOAD TRANG
+        ========================================== */
+        window.onload = function () {
+            initParticles();
+            document.getElementById('header-xp').textContent = userXP;
+            document.getElementById('game-xp').textContent = userXP;
+            drawWheel();
+        };
+    </script>
+</body>
+</html>
